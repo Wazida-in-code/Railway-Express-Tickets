@@ -1,6 +1,6 @@
 # System Architecture — Railway Ticket Booking System
 
-**Status:** Complete — awaiting approval · **Started:** 2026-11-29
+**Status:** Approved · **Started:** 2026-11-29 · **Approved:** 2026-11-29
 
 Based on the approved Project Overview, SRS, Domain Model and UX documentation. This is a **logical architecture**: it defines structure, responsibilities, boundaries and interactions without selecting technologies, frameworks, databases, libraries, service providers, schemas or API contracts.
 
@@ -69,6 +69,8 @@ flowchart TB
 ```
 
 **Communication [R]:** the client talks only to the application entry. Modules call each other through explicit internal interfaces. Booking orchestrates a booking request; Inventory and Pricing return decisions; Payment reports confirmation back to Booking; Ticketing acts only after Booking is confirmed. External callbacks arrive through adapters, never directly into business modules.
+
+**Deployment topology [C]:** the system is deployed as **two independent applications** — a client application and a server application — not as a monolith. Both use Next.js and TypeScript (mandatory). The logical modules above remain unchanged; they are concerns inside the server deployable, not separate deployment units. Admin screens remain in the client application, preserving the approved "same web app" scope. The public origin strategy for session cookies and CORS is **open** (SA-04).
 
 ## 2. System Boundaries and Modules
 
@@ -195,9 +197,36 @@ The architecture is consistent with the approved MVP and keeps complexity modera
 - Missing-IPN reconciliation policy.
 - Operator permissions and any Operator-specific module access.
 - Rate limiting and audit retention.
+- Client/server origin strategy for session cookies and CORS (SA-04).
+
+## 9. Technology and Deployment Assessment
+
+This section records the product owner's mandated technologies and evaluates them for this application. It does **not** introduce new technology choices; all listed items are either confirmed in the approved Overview or explicitly mandated by the product owner.
+
+| Choice | Status | Fit | Strengths | Critique / mitigation |
+|---|---|---|---|---|
+| Next.js + TypeScript | [C] Mandatory | Strong | One language across both deployables; supports typed data-access layer and server-side logic. | Keep client/server responsibilities separate despite a shared framework. |
+| MongoDB Atlas | [C] | Good | Document aggregates map to Journey/Booking; flexible for future classes; managed service. | Atomic reservation needs disciplined conditional updates/transactions; watch serverless connection handling, indexes and schema documentation. |
+| Better Auth | [C] | Good | TypeScript-first sessions and roles; less custom security code. | Role must be server-authoritative; cross-origin cookies are a real risk with separate deployments; admin creation, password reset and email verification remain open. |
+| shadcn | [C] as component source | Acceptable | Accessible primitives, Tailwind-aligned, customisable. | Copy-in code must be maintained; treat as implementation detail, not a final design system decision (visual styling was deferred in UX stage). |
+| Resend | [C] | Good | Simple transactional email API. | Must remain behind the provider-agnostic interface; domain verification and sandbox limits; no retry policy defined; failure must not undo a confirmed booking. |
+| Vercel | [C] | Good | Straightforward Next.js deployment and preview environments. | Function timeouts; no long-running worker for hold expiry; two deployables mean duplicated environment/secrets management; observability needs deliberate attention. |
+
+### Separate client and server deployment
+
+- **Decision [C]:** two independent deployments, not a monolith; both use Next.js and TypeScript. Logical domain modules are unchanged — they live inside the server deployable.
+- **Benefits:** independent deployment and scaling; a clear client/server contract; admin screens still belong to the single client application.
+- **Costs:** CORS with credentials, session-cookie behaviour, shared type definitions across deployments, two pipelines and environments, and harder local debugging. This partly works against the beginner-friendly constraint.
+- **Auth-origin risk [O]:** if client and API use unrelated domains, session cookies may not be sent reliably. Same-site subdomains are the recommended strategy, but the product owner deferred this decision (SA-04). It must be resolved before implementation.
+- **Shared types [R]:** define one shared source of truth for role, booking and payment types rather than duplicating definitions in the two deployables.
+
+**Verdict [R]:** workable for a semi-production demo. The main risks are inventory atomicity, cross-origin sessions, hold-expiry triggering without a worker, and the added operational complexity of two deployments — none require changing the domain model.
 
 ## Decision log
 
 | ID | Topic | Decision | Status |
 |---|---|---|---|
 | SA-01 | High-level components and module boundaries | Server-side module split with Booking orchestrator; adapters for external services | Approved 2026-11-29 |
+| SA-02 | Mandatory technologies | Next.js + TypeScript required for both deployables; MongoDB Atlas, Better Auth, Resend and Vercel retained from the approved Overview; shadcn accepted as a UI component source only | Approved 2026-11-29 |
+| SA-03 | Deployment topology | Two independent deployments (client and server), not a monolith; logical domain modules unchanged | Approved 2026-11-29 |
+| SA-04 | Client/server origin strategy | Deferred; must be decided before implementation because it affects session cookies and CORS | Open |

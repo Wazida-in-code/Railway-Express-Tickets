@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS) — Railway Ticket Booking System
 
-**Status:** Complete — awaiting approval · **Started:** 2026-11-29
+**Status:** Approved · **Started:** 2026-11-29 · **Approved:** 2026-11-29
 
 This document consolidates and supersedes the earlier requirement notes in `02-functional-requirements.md`, `03-non-functional-requirements.md` and `04-user-roles-and-permissions.md`. It will become the single source of truth once approved.
 

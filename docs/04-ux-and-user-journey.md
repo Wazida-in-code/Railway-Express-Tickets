@@ -1,6 +1,6 @@
 # UX Design and User Journey — Railway Ticket Booking System
 
-**Status:** Complete — awaiting approval · **Started:** 2026-11-29
+**Status:** Approved · **Started:** 2026-11-29 · **Approved:** 2026-11-29
 
 Based on the approved Project Overview (`01-project-overview.md`), SRS (`02-SRS.md`) and Domain Model (`05-domain-model.md`). This document defines experience and journeys only; it does not define visual styling, a design system, UI components or application code.
 
