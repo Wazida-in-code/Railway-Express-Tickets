@@ -1,4 +1,3 @@
-import { ObjectId } from "mongodb";
 import { db } from "../../config/db.ts";
 
 export interface ITrain {
