@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useState, type FormEvent } from "react"
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
 
+import { authClient } from "@/lib/auth-client"
+
 type FieldErrors = {
   name?: string
   email?: string
@@ -117,63 +119,38 @@ export function RegisterForm() {
 
     setStatus({ type: "submitting" })
 
-    // TODO(auth): Replace this placeholder with Better Auth sign-up integration.
-    // Planned wiring: call the configured auth endpoint, then redirect/sign in.
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "")
-    if (!apiBaseUrl) {
+    const { error } = await authClient.signUp.email({
+      name: values.name.trim(),
+      email: values.email.trim().toLowerCase(),
+      password: values.password,
+      phone: values.phone.trim(),
+    } as {
+      name: string
+      email: string
+      password: string
+      phone: string
+    })
+
+    if (error) {
       setStatus({
         type: "error",
         message:
-          "Signup UI is ready, but auth is not connected yet. Set NEXT_PUBLIC_API_URL and connect the Better Auth signup endpoint in the next step.",
+          error.message || "Registration failed. Please check your details.",
       })
       return
     }
 
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/v1/auth/sign-up/email`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          name: values.name.trim(),
-          email: values.email.trim().toLowerCase(),
-          phone: values.phone.trim(),
-          password: values.password,
-        }),
-      })
-
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as
-          | { error?: { message?: string }; message?: string }
-          | null
-        setStatus({
-          type: "error",
-          message:
-            data?.error?.message ||
-            data?.message ||
-            "Registration failed. Please check your details and try again.",
-        })
-        return
-      }
-
-      setStatus({
-        type: "success",
-        message: "Account created. You can now sign in.",
-      })
-      setValues({
-        name: "",
-        email: "",
-        phone: "",
-        password: "",
-        confirmPassword: "",
-      })
-    } catch {
-      setStatus({
-        type: "error",
-        message:
-          "Unable to reach the authentication service. Please try again.",
-      })
-    }
+    setStatus({
+      type: "success",
+      message: "Account created. You can now sign in.",
+    })
+    setValues({
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      confirmPassword: "",
+    })
   }
 
   const isSubmitting = status.type === "submitting"
@@ -320,4 +297,3 @@ export function RegisterForm() {
     </form>
   )
 }
-
