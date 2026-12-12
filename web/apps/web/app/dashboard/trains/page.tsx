@@ -1,4 +1,4 @@
-﻿import { TrainForm } from "@/components/train-form"
+﻿import { TrainList } from "@/components/train-list"
 
 export default function DashboardTrainsPage() {
   return (
@@ -9,11 +9,11 @@ export default function DashboardTrainsPage() {
           Trains
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-7 text-steel">
-          Create trains with route, schedule, fare, and seat information. Each saved train records who created it.
+          Manage trains. You can review the list now and create new trains. View, edit, and delete actions will be added next.
         </p>
       </div>
 
-      <TrainForm />
+      <TrainList />
     </div>
   )
 }
