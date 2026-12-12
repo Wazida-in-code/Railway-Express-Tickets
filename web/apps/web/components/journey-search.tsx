@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
+import { useRouter } from "next/navigation"
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -100,6 +101,7 @@ function StationField({
 }
 
 export function JourneySearch() {
+  const router = useRouter()
   const [from, setFrom] = useState("")
   const [to, setTo] = useState("")
 
@@ -123,8 +125,9 @@ export function JourneySearch() {
         id="search"
         aria-label="Search train journeys"
         onSubmit={(event) => {
-          // Search wiring arrives with the search results page.
+          // Detailed search results arrive with the search results page.
           event.preventDefault()
+          router.push("/search")
         }}
         className="scroll-mt-28 rounded-[1.9rem] bg-white p-2 shadow-[0_30px_80px_-30px_rgba(2,10,25,0.75)] ring-1 ring-white/50"
       >
