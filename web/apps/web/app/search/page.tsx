@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { JourneySearch } from "@/components/journey-search"
 import { SiteHeader } from "@/components/site-header"
 
 export const metadata: Metadata = {
@@ -13,7 +14,14 @@ export default function SearchPage() {
     <div className="min-h-svh bg-paper [color-scheme:light]">
       <SiteHeader />
       <main className="px-5 py-12 sm:px-8 sm:py-16">
-        <div className="mx-auto w-full max-w-[1200px]" />
+        <div className="mx-auto w-full max-w-[1200px]">
+          <section
+            aria-label="Search train journeys"
+            className="rounded-[1.9rem] bg-ink px-5 py-8 sm:px-8 sm:py-10"
+          >
+            <JourneySearch />
+          </section>
+        </div>
       </main>
     </div>
   )
