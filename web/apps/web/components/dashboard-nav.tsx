@@ -17,27 +17,33 @@ import {
 } from "lucide-react"
 
 import { cn } from "@workspace/ui/lib/utils"
+import { authClient } from "@/lib/auth-client"
+import { dashboardLinks, normalizeRole } from "@/lib/dashboard-access"
 
-const items = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/users", label: "User roles", icon: Users },
-  { href: "/dashboard/stations", label: "Stations", icon: Warehouse },
-  { href: "/dashboard/routes", label: "Routes", icon: Route },
-  { href: "/dashboard/trains", label: "Trains", icon: TrainFront },
-  { href: "/dashboard/schedules", label: "Schedules", icon: CalendarClock },
-  { href: "/dashboard/fares", label: "Fare configuration", icon: ReceiptText },
-  { href: "/dashboard/capacity", label: "Journey capacity", icon: Map },
-  { href: "/dashboard/bookings", label: "Bookings", icon: Ticket },
-  { href: "/dashboard/audit-logs", label: "Audit logs", icon: ScrollText },
-]
+const icons = {
+  "/dashboard": LayoutDashboard,
+  "/dashboard/users": Users,
+  "/dashboard/stations": Warehouse,
+  "/dashboard/routes": Route,
+  "/dashboard/trains": TrainFront,
+  "/dashboard/schedules": CalendarClock,
+  "/dashboard/fares": ReceiptText,
+  "/dashboard/capacity": Map,
+  "/dashboard/bookings": Ticket,
+  "/dashboard/audit-logs": ScrollText,
+} as const
 
 export function DashboardNav() {
   const pathname = usePathname()
+  const { data: session } = authClient.useSession()
+  const role = normalizeRole((session?.user as { role?: unknown } | undefined)?.role)
+
+  const items = dashboardLinks.filter((item) => (role ? item.roles.includes(role) : false))
 
   return (
     <nav aria-label="Dashboard" className="space-y-1">
       {items.map((item) => {
-        const Icon = item.icon
+        const Icon = icons[item.href as keyof typeof icons] || LayoutDashboard
         const active =
           item.href === "/dashboard"
             ? pathname === item.href
@@ -61,7 +67,7 @@ export function DashboardNav() {
       })}
       <p className="flex items-center gap-2 px-3 pt-4 text-xs text-steel">
         <ShieldCheck className="size-3.5" aria-hidden="true" />
-        Admin access will be enforced later.
+        Access is limited by your role.
       </p>
     </nav>
   )
