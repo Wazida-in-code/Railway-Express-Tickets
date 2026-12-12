@@ -9,7 +9,7 @@ export default function DashboardTrainsPage() {
           Trains
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-7 text-steel">
-          Add train information. Database save/submit will be connected later.
+          Create trains with route, schedule, fare, and seat information. Each saved train records who created it.
         </p>
       </div>
 

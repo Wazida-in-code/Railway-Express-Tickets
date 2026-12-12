@@ -1,29 +1,25 @@
+﻿import type { ObjectId } from "mongodb";
 import { db } from "../../config/db.ts";
 
 export interface ITrain {
-  _id: string;
-
+  _id?: ObjectId;
+  trainNumber: string;
   name: string;
-  number: string;
-
   origin: string;
   destination: string;
-
   departureTime: string;
   arrivalTime: string;
-  timezone: "Asia/Dhaka";
-
+  timezone: string;
   fare: {
-    amountMinor: number;
+    amount: number;
     currency: "BDT";
   };
-
-  capacity: 100;
+  capacity: number;
   confirmedCount: number;
-
-  createdAt: string;
-  updatedAt: string;
+  active: boolean;
+  createdByUserId: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-
-export const trainCollection = db.collection<ITrain>('trains')
+export const trainCollection = db.collection<ITrain>("trains");
