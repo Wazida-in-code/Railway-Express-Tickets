@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { JourneySearch } from "@/components/journey-search"
+import { SearchPanel } from "@/components/search-panel"
 import { SiteHeader } from "@/components/site-header"
 
 export const metadata: Metadata = {
@@ -29,16 +29,11 @@ export default async function SearchPage({
       <SiteHeader />
       <main className="px-5 py-12 sm:px-8 sm:py-16">
         <div className="mx-auto w-full max-w-[1200px]">
-          <section
-            aria-label="Search train journeys"
-            className="rounded-[1.9rem] bg-ink px-5 py-8 sm:px-8 sm:py-10"
-          >
-            <JourneySearch
-              initialFrom={initialFrom}
-              initialTo={initialTo}
-              initialDate={initialDate}
-            />
-          </section>
+          <SearchPanel
+            initialFrom={initialFrom}
+            initialTo={initialTo}
+            initialDate={initialDate}
+          />
         </div>
       </main>
     </div>

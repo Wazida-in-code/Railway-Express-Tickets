@@ -104,12 +104,14 @@ type JourneySearchProps = {
   initialFrom?: string
   initialTo?: string
   initialDate?: string
+  onSearch?: () => void
 }
 
 export function JourneySearch({
   initialFrom = "",
   initialTo = "",
   initialDate = "",
+  onSearch,
 }: JourneySearchProps) {
   const router = useRouter()
   const [from, setFrom] = useState(initialFrom)
@@ -138,6 +140,12 @@ export function JourneySearch({
         onSubmit={(event) => {
           // Detailed search results arrive with the search results page.
           event.preventDefault()
+
+          if (onSearch) {
+            onSearch()
+            return
+          }
+
           const params = new URLSearchParams()
           if (from) params.set("from", from)
           if (to) params.set("to", to)
