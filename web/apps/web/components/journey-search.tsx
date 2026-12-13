@@ -65,7 +65,6 @@ function StationField({
         onChange={(event) => onChange(event.target.value)}
         placeholder="Type a station"
         autoComplete="off"
-        required
         className="mt-1 w-full bg-transparent text-[15px] font-medium text-ink outline-none placeholder:font-normal placeholder:text-steel/70"
       />
     </div>

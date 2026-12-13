@@ -23,6 +23,26 @@ function getApiBaseUrl() {
   return process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || ""
 }
 
+function distinctStations(trains: Train[], key: "origin" | "destination") {
+  const names = new Set<string>()
+  for (const train of trains) {
+    const value = train[key]?.trim()
+    if (value) names.add(value)
+  }
+  return [...names].sort((a, b) => a.localeCompare(b))
+}
+
+function summarizeStations(label: string, typed: string, stations: string[]) {
+  if (!typed.trim() || stations.length === 0) return ""
+
+  const shown = stations.slice(0, 6)
+  const extra = stations.length - shown.length
+  const list = extra > 0 ? `${shown.join(", ")} +${extra} more` : shown.join(", ")
+  const noun = stations.length === 1 ? "station" : "stations"
+
+  return `${label} "${typed.trim()}" matches ${stations.length} ${noun}: ${list}`
+}
+
 type SearchPanelProps = {
   initialFrom?: string
   initialTo?: string
@@ -100,7 +120,24 @@ export function SearchPanel({
     filters.from || filters.to
       ? `${filters.from || "Any origin"} → ${filters.to || "Any destination"}`
       : ""
-  const criteria = [route, filters.date].filter(Boolean).join(" on ")
+  const when = filters.date ? `on ${filters.date}` : ""
+  // "departures" keeps the summary readable when only a date was given.
+  const criteria = [route || (when ? "departures" : ""), when]
+    .filter(Boolean)
+    .join(" ")
+
+  const stationNotes = [
+    summarizeStations(
+      "Origin",
+      filters.from,
+      filters.from ? distinctStations(trains, "origin") : [],
+    ),
+    summarizeStations(
+      "Destination",
+      filters.to,
+      filters.to ? distinctStations(trains, "destination") : [],
+    ),
+  ].filter(Boolean)
 
   return (
     <section
@@ -153,7 +190,7 @@ export function SearchPanel({
             ) : (
               <>
                 <p className="mt-1 font-heading text-2xl font-semibold tracking-[-0.02em] text-ink">
-                  {trains.length} trains
+                  {trains.length} {trains.length === 1 ? "train" : "trains"}
                 </p>
                 <p className="mt-1 text-sm text-steel">
                   {criteria
@@ -162,6 +199,16 @@ export function SearchPanel({
                 </p>
               </>
             )}
+
+            {stationNotes.length > 0 ? (
+              <ul className="mt-2 space-y-0.5">
+                {stationNotes.map((note) => (
+                  <li key={note} className="text-xs text-steel">
+                    {note}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
       </div>
