@@ -9,7 +9,21 @@ export const metadata: Metadata = {
     "Search train journeys in detail by route, date and travel preferences.",
 }
 
-export default function SearchPage() {
+function firstValue(value: string | string[] | undefined) {
+  if (Array.isArray(value)) return value[0] ?? ""
+  return value ?? ""
+}
+
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const params = await searchParams
+  const initialFrom = firstValue(params.from)
+  const initialTo = firstValue(params.to)
+  const initialDate = firstValue(params.date)
+
   return (
     <div className="min-h-svh bg-paper [color-scheme:light]">
       <SiteHeader />
@@ -19,7 +33,11 @@ export default function SearchPage() {
             aria-label="Search train journeys"
             className="rounded-[1.9rem] bg-ink px-5 py-8 sm:px-8 sm:py-10"
           >
-            <JourneySearch />
+            <JourneySearch
+              initialFrom={initialFrom}
+              initialTo={initialTo}
+              initialDate={initialDate}
+            />
           </section>
         </div>
       </main>

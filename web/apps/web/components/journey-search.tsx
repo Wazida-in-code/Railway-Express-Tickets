@@ -100,10 +100,21 @@ function StationField({
   )
 }
 
-export function JourneySearch() {
+type JourneySearchProps = {
+  initialFrom?: string
+  initialTo?: string
+  initialDate?: string
+}
+
+export function JourneySearch({
+  initialFrom = "",
+  initialTo = "",
+  initialDate = "",
+}: JourneySearchProps) {
   const router = useRouter()
-  const [from, setFrom] = useState("")
-  const [to, setTo] = useState("")
+  const [from, setFrom] = useState(initialFrom)
+  const [to, setTo] = useState(initialTo)
+  const [date, setDate] = useState(initialDate)
 
   const fromId = useId()
   const toId = useId()
@@ -127,7 +138,12 @@ export function JourneySearch() {
         onSubmit={(event) => {
           // Detailed search results arrive with the search results page.
           event.preventDefault()
-          router.push("/search")
+          const params = new URLSearchParams()
+          if (from) params.set("from", from)
+          if (to) params.set("to", to)
+          if (date) params.set("date", date)
+          const query = params.toString()
+          router.push(query ? `/search?${query}` : "/search")
         }}
         className="scroll-mt-28 rounded-[1.9rem] bg-white p-2 shadow-[0_30px_80px_-30px_rgba(2,10,25,0.75)] ring-1 ring-white/50"
       >
@@ -184,6 +200,8 @@ export function JourneySearch() {
               min={MIN_DATE}
               max={MAX_DATE}
               required
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
               className="mt-1 w-full bg-transparent text-[15px] font-medium text-ink outline-none [color-scheme:light] [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60"
             />
           </div>
