@@ -5,25 +5,9 @@ import { useRouter } from "next/navigation"
 import {
   ArrowLeftRight,
   CalendarDays,
-  ChevronDown,
   MapPin,
   Search,
 } from "lucide-react"
-
-const stations = [
-  "Dhaka (Kamalapur)",
-  "Chattogram",
-  "Sylhet",
-  "Khulna",
-  "Rajshahi",
-  "Rangpur",
-  "Mymensingh",
-  "Cox's Bazar",
-  "Jashore",
-  "Bogura",
-  "Cumilla",
-  "Jamalpur",
-]
 
 const popularRoutes = [
   { label: "Dhaka → Chattogram", from: "Dhaka (Kamalapur)", to: "Chattogram" },
@@ -73,29 +57,17 @@ function StationField({
         <MapPin className="size-3.5" aria-hidden="true" />
         {label}
       </label>
-      <div className="relative mt-1">
-        <select
-          id={id}
-          name={name}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          required
-          className="w-full appearance-none bg-transparent pr-6 text-[15px] font-medium text-ink outline-none"
-        >
-          <option value="" disabled>
-            Select a station
-          </option>
-          {stations.map((station) => (
-            <option key={station} value={station}>
-              {station}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          className="pointer-events-none absolute right-0 top-1/2 size-4 -translate-y-1/2 text-steel"
-          aria-hidden="true"
-        />
-      </div>
+      <input
+        id={id}
+        name={name}
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Type a station"
+        autoComplete="off"
+        required
+        className="mt-1 w-full bg-transparent text-[15px] font-medium text-ink outline-none placeholder:font-normal placeholder:text-steel/70"
+      />
     </div>
   )
 }
