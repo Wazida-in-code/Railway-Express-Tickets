@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react"
 
-import { JourneySearch } from "@/components/journey-search"
+import { JourneySearch, type SearchValues } from "@/components/journey-search"
 
 type Train = {
   _id?: string
@@ -34,12 +34,17 @@ export function SearchPanel({
   initialTo = "",
   initialDate = "",
 }: SearchPanelProps) {
+  const [filters, setFilters] = useState<SearchValues>({
+    from: initialFrom,
+    to: initialTo,
+    date: initialDate,
+  })
   const [trains, setTrains] = useState<Train[]>([])
   const [hasLoaded, setHasLoaded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function loadAllTrains() {
+  async function loadTrains(values: SearchValues) {
     const apiBaseUrl = getApiBaseUrl()
     if (!apiBaseUrl) {
       setError("NEXT_PUBLIC_API_URL is missing. Add it to web/apps/web/.env.local.")
@@ -47,14 +52,23 @@ export function SearchPanel({
       return
     }
 
+    const params = new URLSearchParams()
+    if (values.from.trim()) params.set("origin", values.from.trim())
+    if (values.to.trim()) params.set("destination", values.to.trim())
+    if (values.date.trim()) params.set("date", values.date.trim())
+    const query = params.toString()
+
     setIsLoading(true)
     setError(null)
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/v1/trains`, {
-        credentials: "include",
-        cache: "no-store",
-      })
+      const response = await fetch(
+        `${apiBaseUrl}/api/v1/trains${query ? `?${query}` : ""}`,
+        {
+          credentials: "include",
+          cache: "no-store",
+        },
+      )
       const payload = (await response.json().catch(() => null)) as TrainListPayload | null
 
       if (!response.ok) {
@@ -77,10 +91,16 @@ export function SearchPanel({
   }
 
   useEffect(() => {
-    void loadAllTrains()
+    void loadTrains(filters)
     // Load once when the search page opens; later loads come from the search button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const route =
+    filters.from || filters.to
+      ? `${filters.from || "Any origin"} → ${filters.to || "Any destination"}`
+      : ""
+  const criteria = [route, filters.date].filter(Boolean).join(" on ")
 
   return (
     <section
@@ -91,7 +111,10 @@ export function SearchPanel({
         initialFrom={initialFrom}
         initialTo={initialTo}
         initialDate={initialDate}
-        onSearch={() => void loadAllTrains()}
+        onSearch={(values) => {
+          setFilters(values)
+          void loadTrains(values)
+        }}
       />
 
       <div className="mt-6" aria-live="polite">
@@ -101,7 +124,7 @@ export function SearchPanel({
             <p className="min-w-0 flex-1 text-sm text-red-800">{error}</p>
             <button
               type="button"
-              onClick={() => void loadAllTrains()}
+              onClick={() => void loadTrains(filters)}
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azure focus-visible:ring-offset-2"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
@@ -122,7 +145,9 @@ export function SearchPanel({
                   No trains found
                 </p>
                 <p className="mt-1 text-sm text-steel">
-                  No train records are available yet.
+                  {criteria
+                    ? `No trains match ${criteria}.`
+                    : "No train records are available yet."}
                 </p>
               </>
             ) : (
@@ -131,7 +156,9 @@ export function SearchPanel({
                   {trains.length} trains
                 </p>
                 <p className="mt-1 text-sm text-steel">
-                  Total trains loaded. Search filters are not applied yet.
+                  {criteria
+                    ? `Matching ${criteria}.`
+                    : "Total trains loaded. Search filters are not applied yet."}
                 </p>
               </>
             )}

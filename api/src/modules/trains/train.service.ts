@@ -15,9 +15,43 @@ export type CreateTrainInput = {
   createdByUserId: string;
 };
 
-const loadAllTrains = async (): Promise<ITrain[]> => {
-  const result = trainCollection.find().sort({ createdAt: -1 });
-  return result.toArray();
+export type TrainFilters = {
+  origin?: string;
+  destination?: string;
+  date?: string;
+};
+
+function normalize(value?: string) {
+  return String(value ?? "").trim().toLowerCase();
+}
+
+function matchesStation(trainValue: string | undefined, filter: string) {
+  if (!filter) return true;
+  const value = normalize(trainValue);
+  if (!value) return false;
+  // The typed station may be shorter or longer than the stored name,
+  // for example "Dhaka" against "Dhaka (Kamalapur)".
+  return value.includes(filter) || filter.includes(value);
+}
+
+function matchesDepartureDate(departureTime: string | undefined, date: string) {
+  if (!date) return true;
+  return String(departureTime ?? "").slice(0, 10) === date;
+}
+
+const loadAllTrains = async (filters: TrainFilters = {}): Promise<ITrain[]> => {
+  const origin = normalize(filters.origin);
+  const destination = normalize(filters.destination);
+  const date = normalize(filters.date);
+
+  const trains = await trainCollection.find().sort({ createdAt: -1 }).toArray();
+
+  return trains.filter(
+    (train) =>
+      matchesStation(train.origin, origin) &&
+      matchesStation(train.destination, destination) &&
+      matchesDepartureDate(train.departureTime, date),
+  );
 };
 
 const createTrain = async (input: CreateTrainInput): Promise<ITrain> => {

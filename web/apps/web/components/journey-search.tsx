@@ -72,11 +72,17 @@ function StationField({
   )
 }
 
+export type SearchValues = {
+  from: string
+  to: string
+  date: string
+}
+
 type JourneySearchProps = {
   initialFrom?: string
   initialTo?: string
   initialDate?: string
-  onSearch?: () => void
+  onSearch?: (values: SearchValues) => void
 }
 
 export function JourneySearch({
@@ -114,7 +120,7 @@ export function JourneySearch({
           event.preventDefault()
 
           if (onSearch) {
-            onSearch()
+            onSearch({ from, to, date })
             return
           }
 

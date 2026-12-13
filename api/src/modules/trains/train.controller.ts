@@ -6,8 +6,14 @@ function toNumber(value: unknown, fallback = 0) {
   return Number.isFinite(num) ? num : fallback;
 }
 
-const getAlltrains = async (_req: Request, res: Response) => {
-  const trains = await trainService.loadAllTrains();
+const getAlltrains = async (req: Request, res: Response) => {
+  const filters = {
+    origin: typeof req.query.origin === "string" ? req.query.origin : "",
+    destination:
+      typeof req.query.destination === "string" ? req.query.destination : "",
+    date: typeof req.query.date === "string" ? req.query.date : "",
+  };
+  const trains = await trainService.loadAllTrains(filters);
   res.send({ data: trains });
 };
 
