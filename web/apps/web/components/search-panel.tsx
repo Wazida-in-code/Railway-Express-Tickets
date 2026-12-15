@@ -120,11 +120,8 @@ export function SearchPanel({
     filters.from || filters.to
       ? `${filters.from || "Any origin"} → ${filters.to || "Any destination"}`
       : ""
-  const when = filters.date ? `on ${filters.date}` : ""
-  // "departures" keeps the summary readable when only a date was given.
-  const criteria = [route || (when ? "departures" : ""), when]
-    .filter(Boolean)
-    .join(" ")
+  // The journey date is never spelled out in the result box.
+  const dateOnly = !route && Boolean(filters.date)
 
   const stationNotes = [
     summarizeStations(
@@ -182,9 +179,11 @@ export function SearchPanel({
                   No trains found
                 </p>
                 <p className="mt-1 text-sm text-steel">
-                  {criteria
-                    ? `No trains match ${criteria}.`
-                    : "No train records are available yet."}
+                  {route
+                    ? `No trains match ${route}.`
+                    : dateOnly
+                      ? "No trains match your journey date."
+                      : "No train records are available yet."}
                 </p>
               </>
             ) : (
@@ -193,9 +192,11 @@ export function SearchPanel({
                   {trains.length} {trains.length === 1 ? "train" : "trains"}
                 </p>
                 <p className="mt-1 text-sm text-steel">
-                  {criteria
-                    ? `Matching ${criteria}.`
-                    : "Total trains loaded. Search filters are not applied yet."}
+                  {route
+                    ? `Matching ${route}.`
+                    : dateOnly
+                      ? "Matching your journey date."
+                      : "Total trains loaded. Search filters are not applied yet."}
                 </p>
               </>
             )}

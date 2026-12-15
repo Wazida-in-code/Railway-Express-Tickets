@@ -44,13 +44,20 @@ const loadAllTrains = async (filters: TrainFilters = {}): Promise<ITrain[]> => {
   const destination = normalize(filters.destination);
   const date = normalize(filters.date);
 
+  // Station matches win over the date: when an origin or destination is
+  // given, the journey date is not applied, so a route search is not empty
+  // just because no train departs on that exact day. The date still filters
+  // when it is the only search value.
+  const hasStationFilter = Boolean(origin || destination);
+  const departureDate = hasStationFilter ? "" : date;
+
   const trains = await trainCollection.find().sort({ createdAt: -1 }).toArray();
 
   return trains.filter(
     (train) =>
       matchesStation(train.origin, origin) &&
       matchesStation(train.destination, destination) &&
-      matchesDepartureDate(train.departureTime, date),
+      matchesDepartureDate(train.departureTime, departureDate),
   );
 };
 
