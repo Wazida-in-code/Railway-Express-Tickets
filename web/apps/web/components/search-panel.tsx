@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react"
 
 import { JourneySearch, type SearchValues } from "@/components/journey-search"
+import { authClient } from "@/lib/auth-client"
 import { seatsLeft, toTime, trainRoute, type Train } from "@/lib/train"
 
 type TrainListPayload = {
@@ -29,11 +30,18 @@ function toSearchParams(values: SearchValues) {
 }
 
 // Each result card carries the search it came from, so the booking page can
-// send the user back to the same results.
-function bookingHref(trainId: string, values: SearchValues) {
+// send the user back to the same results. Guests are sent to sign in first
+// and come back to this exact booking URL afterwards.
+function bookingHref(
+  trainId: string,
+  values: SearchValues,
+  signedIn: boolean,
+) {
   const params = toSearchParams(values)
   params.set("train", trainId)
-  return `/booking?${params.toString()}`
+  const href = `/booking?${params.toString()}`
+  if (signedIn) return href
+  return `/sign-in?next=${encodeURIComponent(href)}`
 }
 
 function distinctStations(trains: Train[], key: "origin" | "destination") {
@@ -60,9 +68,15 @@ type TrainResultCardProps = {
   train: Train
   // Where the booking page lives for this train; null when it has no id.
   bookHref: string | null
+  // True when the visitor still needs to sign in before booking.
+  requiresSignIn: boolean
 }
 
-function TrainResultCard({ train, bookHref }: TrainResultCardProps) {
+function TrainResultCard({
+  train,
+  bookHref,
+  requiresSignIn,
+}: TrainResultCardProps) {
   const remaining = seatsLeft(train)
   const soldOut = remaining !== null && remaining <= 0
   const inactive = train.active === false
@@ -128,7 +142,7 @@ function TrainResultCard({ train, bookHref }: TrainResultCardProps) {
               prefetch={false}
               className="inline-flex h-10 shrink-0 items-center justify-center rounded-[1.15rem] bg-azure px-5 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,0.9)] transition-colors hover:bg-azure-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azure focus-visible:ring-offset-2"
             >
-              Book this train
+              {requiresSignIn ? "Sign in to book" : "Book this train"}
             </Link>
           ) : null}
         </div>
@@ -158,6 +172,8 @@ export function SearchPanel({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  const { data: session } = authClient.useSession()
+  const signedIn = Boolean(session)
 
   async function loadTrains(values: SearchValues) {
     const apiBaseUrl = getApiBaseUrl()
@@ -320,7 +336,10 @@ export function SearchPanel({
             <li key={train._id ?? `${train.trainNumber ?? "train"}-${index}`}>
               <TrainResultCard
                 train={train}
-                bookHref={train._id ? bookingHref(train._id, filters) : null}
+                bookHref={
+                  train._id ? bookingHref(train._id, filters, signedIn) : null
+                }
+                requiresSignIn={!signedIn}
               />
             </li>
           ))}
