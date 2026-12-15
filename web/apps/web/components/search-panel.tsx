@@ -1,25 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { AlertCircle, Check, Loader2, RefreshCw } from "lucide-react"
-
-import { cn } from "@workspace/ui/lib/utils"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react"
 
 import { JourneySearch, type SearchValues } from "@/components/journey-search"
-
-type Train = {
-  _id?: string
-  trainNumber?: string
-  name?: string
-  origin?: string
-  destination?: string
-  departureTime?: string
-  arrivalTime?: string
-  fare?: { amount?: number; currency?: string }
-  capacity?: number
-  confirmedCount?: number
-  active?: boolean
-}
+import { seatsLeft, toTime, trainRoute, type Train } from "@/lib/train"
 
 type TrainListPayload = {
   data?: Train[]
@@ -29,6 +16,24 @@ type TrainListPayload = {
 
 function getApiBaseUrl() {
   return process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || ""
+}
+
+// Keeps the address bar in step with the search that produced the results,
+// so coming back to this page replays it.
+function toSearchParams(values: SearchValues) {
+  const params = new URLSearchParams()
+  if (values.from.trim()) params.set("from", values.from.trim())
+  if (values.to.trim()) params.set("to", values.to.trim())
+  if (values.date.trim()) params.set("date", values.date.trim())
+  return params
+}
+
+// Each result card carries the search it came from, so the booking page can
+// send the user back to the same results.
+function bookingHref(trainId: string, values: SearchValues) {
+  const params = toSearchParams(values)
+  params.set("train", trainId)
+  return `/booking?${params.toString()}`
 }
 
 function distinctStations(trains: Train[], key: "origin" | "destination") {
@@ -51,53 +56,20 @@ function summarizeStations(label: string, typed: string, stations: string[]) {
   return `${label} "${typed.trim()}" matches ${stations.length} ${noun}: ${list}`
 }
 
-// Seeded records mix "2026-10-24T23:30" with time-only values like "08:15".
-function toTime(value?: string) {
-  const raw = String(value ?? "").trim()
-  if (!raw) return "—"
-  const [, timePart] = raw.split("T")
-  return timePart ? timePart.slice(0, 5) : raw
-}
-
-function seatsLeft(train: Train) {
-  if (typeof train.capacity !== "number" || typeof train.confirmedCount !== "number") {
-    return null
-  }
-  return Math.max(0, train.capacity - train.confirmedCount)
-}
-
-function trainRoute(train: Train) {
-  return `${train.origin || "—"} → ${train.destination || "—"}`
-}
-
 type TrainResultCardProps = {
   train: Train
-  selected: boolean
-  onSelect: () => void
+  // Where the booking page lives for this train; null when it has no id.
+  bookHref: string | null
 }
 
-function TrainResultCard({ train, selected, onSelect }: TrainResultCardProps) {
+function TrainResultCard({ train, bookHref }: TrainResultCardProps) {
   const remaining = seatsLeft(train)
   const soldOut = remaining !== null && remaining <= 0
   const inactive = train.active === false
-  const selectable = !soldOut && !inactive
   const fare = train.fare?.amount
 
   return (
-    <button
-      type="button"
-      disabled={!selectable}
-      onClick={onSelect}
-      aria-pressed={selected}
-      className={cn(
-        "w-full rounded-[1.15rem] bg-white px-5 py-4 text-left transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azure focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
-        selected
-          ? "ring-2 ring-azure"
-          : "ring-1 ring-line hover:bg-mist/60",
-        !selectable && "cursor-default hover:bg-white",
-      )}
-    >
+    <article className="rounded-[1.15rem] bg-white px-5 py-4 ring-1 ring-line">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -113,12 +85,6 @@ function TrainResultCard({ train, selected, onSelect }: TrainResultCardProps) {
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                 Inactive
               </span>
-            ) : null}
-            {selected ? (
-              <>
-                <Check className="size-4 text-azure" aria-hidden="true" />
-                <span className="sr-only">Selected</span>
-              </>
             ) : null}
           </div>
           <p className="mt-1 text-sm text-steel">{trainRoute(train)}</p>
@@ -142,21 +108,32 @@ function TrainResultCard({ train, selected, onSelect }: TrainResultCardProps) {
           </div>
         </div>
 
-        <div className="sm:text-right">
-          <p className="text-xs text-steel">Fare</p>
-          <p className="mt-0.5 font-heading text-lg font-semibold text-ink">
-            {typeof fare === "number"
-              ? `${train.fare?.currency || "BDT"} ${fare}`
-              : "—"}
-          </p>
-          <p className="mt-0.5 text-xs text-steel">
-            {remaining === null
-              ? "Seat count unavailable"
-              : `${remaining} of ${train.capacity} seats left`}
-          </p>
+        <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:gap-2.5">
+          <div className="sm:text-right">
+            <p className="text-xs text-steel">Fare</p>
+            <p className="mt-0.5 font-heading text-lg font-semibold text-ink">
+              {typeof fare === "number"
+                ? `${train.fare?.currency || "BDT"} ${fare}`
+                : "—"}
+            </p>
+            <p className="mt-0.5 text-xs text-steel">
+              {remaining === null
+                ? "Seat count unavailable"
+                : `${remaining} of ${train.capacity} seats left`}
+            </p>
+          </div>
+          {bookHref && !soldOut && !inactive ? (
+            <Link
+              href={bookHref}
+              prefetch={false}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[1.15rem] bg-azure px-5 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,0.9)] transition-colors hover:bg-azure-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azure focus-visible:ring-offset-2"
+            >
+              Book this train
+            </Link>
+          ) : null}
         </div>
       </div>
-    </button>
+    </article>
   )
 }
 
@@ -180,14 +157,9 @@ export function SearchPanel({
   const [hasLoaded, setHasLoaded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [selectedTrain, setSelectedTrain] = useState<Train | null>(null)
-  const [showBookingNotice, setShowBookingNotice] = useState(false)
+  const router = useRouter()
 
   async function loadTrains(values: SearchValues) {
-    // A new search always starts with no train picked.
-    setSelectedTrain(null)
-    setShowBookingNotice(false)
-
     const apiBaseUrl = getApiBaseUrl()
     if (!apiBaseUrl) {
       setError("NEXT_PUBLIC_API_URL is missing. Add it to web/apps/web/.env.local.")
@@ -271,6 +243,11 @@ export function SearchPanel({
         onSearch={(values) => {
           setFilters(values)
           void loadTrains(values)
+
+          // Keep the URL in step with the applied search so returning to this
+          // page (browser back, or from the booking page) replays it.
+          const query = toSearchParams(values).toString()
+          router.replace(query ? `/search?${query}` : "/search", { scroll: false })
         }}
       />
 
@@ -343,40 +320,11 @@ export function SearchPanel({
             <li key={train._id ?? `${train.trainNumber ?? "train"}-${index}`}>
               <TrainResultCard
                 train={train}
-                selected={selectedTrain === train}
-                onSelect={() => {
-                  const next = selectedTrain === train ? null : train
-                  setSelectedTrain(next)
-                  if (!next) setShowBookingNotice(false)
-                }}
+                bookHref={train._id ? bookingHref(train._id, filters) : null}
               />
             </li>
           ))}
         </ul>
-      ) : null}
-
-      {selectedTrain ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[1.15rem] bg-white px-5 py-4 ring-1 ring-white/50">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-steel">Selected train</p>
-            <p className="mt-0.5 truncate text-sm font-medium text-ink">
-              {selectedTrain.name || "Untitled train"} · {trainRoute(selectedTrain)}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowBookingNotice(true)}
-            className="inline-flex h-10 items-center justify-center rounded-[1.15rem] bg-azure px-5 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,0.9)] transition-colors hover:bg-azure-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-          >
-            Continue to booking
-          </button>
-        </div>
-      ) : null}
-
-      {showBookingNotice ? (
-        <p className="mt-3 text-sm text-white/70" role="status">
-          Booking isn't available yet — sign-in, seat hold and payment come next.
-        </p>
       ) : null}
     </section>
   )
