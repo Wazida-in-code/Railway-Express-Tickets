@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { AlertCircle, Loader2, RefreshCw } from "lucide-react"
+import { AlertCircle, Check, Loader2, RefreshCw } from "lucide-react"
+
+import { cn } from "@workspace/ui/lib/utils"
 
 import { JourneySearch, type SearchValues } from "@/components/journey-search"
 
@@ -11,6 +13,12 @@ type Train = {
   name?: string
   origin?: string
   destination?: string
+  departureTime?: string
+  arrivalTime?: string
+  fare?: { amount?: number; currency?: string }
+  capacity?: number
+  confirmedCount?: number
+  active?: boolean
 }
 
 type TrainListPayload = {
@@ -43,6 +51,115 @@ function summarizeStations(label: string, typed: string, stations: string[]) {
   return `${label} "${typed.trim()}" matches ${stations.length} ${noun}: ${list}`
 }
 
+// Seeded records mix "2026-10-24T23:30" with time-only values like "08:15".
+function toTime(value?: string) {
+  const raw = String(value ?? "").trim()
+  if (!raw) return "—"
+  const [, timePart] = raw.split("T")
+  return timePart ? timePart.slice(0, 5) : raw
+}
+
+function seatsLeft(train: Train) {
+  if (typeof train.capacity !== "number" || typeof train.confirmedCount !== "number") {
+    return null
+  }
+  return Math.max(0, train.capacity - train.confirmedCount)
+}
+
+function trainRoute(train: Train) {
+  return `${train.origin || "—"} → ${train.destination || "—"}`
+}
+
+type TrainResultCardProps = {
+  train: Train
+  selected: boolean
+  onSelect: () => void
+}
+
+function TrainResultCard({ train, selected, onSelect }: TrainResultCardProps) {
+  const remaining = seatsLeft(train)
+  const soldOut = remaining !== null && remaining <= 0
+  const inactive = train.active === false
+  const selectable = !soldOut && !inactive
+  const fare = train.fare?.amount
+
+  return (
+    <button
+      type="button"
+      disabled={!selectable}
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={cn(
+        "w-full rounded-[1.15rem] bg-white px-5 py-4 text-left transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azure focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
+        selected
+          ? "ring-2 ring-azure"
+          : "ring-1 ring-line hover:bg-mist/60",
+        !selectable && "cursor-default hover:bg-white",
+      )}
+    >
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-heading text-base font-semibold tracking-[-0.01em] text-ink">
+              {train.name || "Untitled train"}
+            </span>
+            {soldOut ? (
+              <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                Sold out
+              </span>
+            ) : null}
+            {inactive ? (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                Inactive
+              </span>
+            ) : null}
+            {selected ? (
+              <>
+                <Check className="size-4 text-azure" aria-hidden="true" />
+                <span className="sr-only">Selected</span>
+              </>
+            ) : null}
+          </div>
+          <p className="mt-1 text-sm text-steel">{trainRoute(train)}</p>
+          <p className="mt-0.5 text-xs text-steel">
+            {train.trainNumber || "No train number"}
+          </p>
+        </div>
+
+        <div className="flex gap-8">
+          <div>
+            <p className="text-xs text-steel">Departs</p>
+            <p className="mt-0.5 text-sm font-medium text-ink">
+              {toTime(train.departureTime)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-steel">Arrives</p>
+            <p className="mt-0.5 text-sm font-medium text-ink">
+              {toTime(train.arrivalTime)}
+            </p>
+          </div>
+        </div>
+
+        <div className="sm:text-right">
+          <p className="text-xs text-steel">Fare</p>
+          <p className="mt-0.5 font-heading text-lg font-semibold text-ink">
+            {typeof fare === "number"
+              ? `${train.fare?.currency || "BDT"} ${fare}`
+              : "—"}
+          </p>
+          <p className="mt-0.5 text-xs text-steel">
+            {remaining === null
+              ? "Seat count unavailable"
+              : `${remaining} of ${train.capacity} seats left`}
+          </p>
+        </div>
+      </div>
+    </button>
+  )
+}
+
 type SearchPanelProps = {
   initialFrom?: string
   initialTo?: string
@@ -63,8 +180,14 @@ export function SearchPanel({
   const [hasLoaded, setHasLoaded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [selectedTrain, setSelectedTrain] = useState<Train | null>(null)
+  const [showBookingNotice, setShowBookingNotice] = useState(false)
 
   async function loadTrains(values: SearchValues) {
+    // A new search always starts with no train picked.
+    setSelectedTrain(null)
+    setShowBookingNotice(false)
+
     const apiBaseUrl = getApiBaseUrl()
     if (!apiBaseUrl) {
       setError("NEXT_PUBLIC_API_URL is missing. Add it to web/apps/web/.env.local.")
@@ -213,6 +336,48 @@ export function SearchPanel({
           </div>
         ) : null}
       </div>
+
+      {!isLoading && !error && hasLoaded && trains.length > 0 ? (
+        <ul className="mt-4 space-y-3">
+          {trains.map((train, index) => (
+            <li key={train._id ?? `${train.trainNumber ?? "train"}-${index}`}>
+              <TrainResultCard
+                train={train}
+                selected={selectedTrain === train}
+                onSelect={() => {
+                  const next = selectedTrain === train ? null : train
+                  setSelectedTrain(next)
+                  if (!next) setShowBookingNotice(false)
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {selectedTrain ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[1.15rem] bg-white px-5 py-4 ring-1 ring-white/50">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-steel">Selected train</p>
+            <p className="mt-0.5 truncate text-sm font-medium text-ink">
+              {selectedTrain.name || "Untitled train"} · {trainRoute(selectedTrain)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBookingNotice(true)}
+            className="inline-flex h-10 items-center justify-center rounded-[1.15rem] bg-azure px-5 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,0.9)] transition-colors hover:bg-azure-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+          >
+            Continue to booking
+          </button>
+        </div>
+      ) : null}
+
+      {showBookingNotice ? (
+        <p className="mt-3 text-sm text-white/70" role="status">
+          Booking isn't available yet — sign-in, seat hold and payment come next.
+        </p>
+      ) : null}
     </section>
   )
 }
