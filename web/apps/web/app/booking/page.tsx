@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 
+import { BookingForm } from "@/components/booking-form"
 import { SiteHeader } from "@/components/site-header"
 import { seatsLeft, toTime, trainRoute, type Train } from "@/lib/train"
 
@@ -161,9 +162,11 @@ export default async function BookingPage({
                     />
                   </dl>
 
-                  <p className="mt-6 text-[15px] leading-7 text-steel">
-                    Choosing a train does not hold a seat. Passenger details, the
-                    10-minute seat hold and payment come next, and that flow
+                  <BookingForm />
+
+                  <p className="mt-6 text-sm leading-6 text-steel">
+                    Choosing a train does not hold a seat yet. The 10-minute
+                    seat hold and payment come after review, and that flow
                     isn&apos;t built yet.
                   </p>
                 </>
