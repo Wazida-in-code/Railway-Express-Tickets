@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { AlertCircle, Eye, Loader2, Pencil, Plus, RefreshCw, Trash2, TrainFront } from "lucide-react"
+import { AlertCircle, Eye, Loader2, Pencil, Plus, RefreshCw, Ticket, Trash2, TrainFront } from "lucide-react"
 
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { Card, CardContent } from "@workspace/ui/components/card"
@@ -168,7 +168,21 @@ export function TrainList() {
                           </span>
                         </td>
                         <td className="px-5 py-4">
-                          <div className="flex min-w-[260px] justify-end gap-2">
+                          <div className="flex min-w-[360px] justify-end gap-2">
+                            <Link
+                              href={
+                                train._id
+                                  ? `/dashboard/tickets?trainId=${train._id}`
+                                  : "/dashboard/tickets"
+                              }
+                              className={cn(
+                                buttonVariants({ variant: "outline", size: "sm" }),
+                                "border border-line bg-white text-steel hover:text-ink"
+                              )}
+                            >
+                              <Ticket className="size-3.5" aria-hidden="true" />
+                              Tickets
+                            </Link>
                             <Button
                               type="button"
                               size="sm"

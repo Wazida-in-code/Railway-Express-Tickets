@@ -6,6 +6,7 @@ export const dashboardLinks = [
   { href: "/dashboard/stations", label: "Stations", roles: ["admin"] as AppRole[] },
   { href: "/dashboard/routes", label: "Routes", roles: ["admin"] as AppRole[] },
   { href: "/dashboard/trains", label: "Trains", roles: ["admin", "operator"] as AppRole[] },
+  { href: "/dashboard/tickets", label: "Tickets", roles: ["admin", "operator"] as AppRole[] },
   { href: "/dashboard/schedules", label: "Schedules", roles: ["admin"] as AppRole[] },
   { href: "/dashboard/fares", label: "Fare configuration", roles: ["admin"] as AppRole[] },
   { href: "/dashboard/capacity", label: "Journey capacity", roles: ["admin", "operator"] as AppRole[] },
